@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 James Harton
+#
+# SPDX-License-Identifier: Apache-2.0
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write
+  security-events: write
+  pages: write
+  id-token: write
+
+jobs:
+  CI:
+    uses: beam-bots/.github/.github/workflows/elixir-ci.yml@47764f0b26c27ceef6e9d2a15db274ca9a8dc917 # main
+    with:
+      enable-spark-formatter: true
+      enable-spark-cheat-sheets: true
+      enable-docs-deploy: true
+      enable-release: true
+    secrets:
+      HEX_API_KEY: ${{ secrets.HEX_API_KEY }}

@@ -1,0 +1,68 @@
+# SPDX-FileCopyrightText: 2026 James Harton
+#
+# SPDX-License-Identifier: Apache-2.0
+
+defmodule BB.Inference.Runtime do
+  @moduledoc """
+  Behaviour for loading and executing a model artefact.
+
+  A runtime is only ever called from the model's own process,
+  `BB.Inference.ModelController`: `load/2` once, then `describe/1` and `run/2`
+  for as long as the process lives, and `unload/1`, if the runtime defines it,
+  when the process stops.
+
+  ## Raw values
+
+  `run/2` takes and returns tensors in the model's own types. A quantised
+  model takes and gives raw integers: the runtime reports each tensor's scale
+  and zero point through `describe/1`, and never quantises or dequantises. The
+  model's codec does that, where it is cheap - see `BB.Inference.Quantisation`.
+
+  ## Capabilities
+
+  `can?/1` answers questions about what the runtime supports, after
+  `Ash.DataLayer.can?/2`. Capabilities in use:
+
+  - `:describe_names`, `:describe_shapes`, `:describe_types`,
+    `:describe_layout`, `:describe_quantisation` - whether `describe/1` reports
+    that field
+  - `{:format, format}` - whether it loads artefacts in `format`, such as
+    `:onnx` or `:tflite`
+  - `{:accelerator, accelerator}` - whether it can confirm it is running on
+    `accelerator`
+  - `:unload` - whether unloading frees the model's resources
+    deterministically
+
+  An unknown capability is `false`.
+  """
+
+  alias BB.Inference.Description
+
+  @type handle :: term()
+  @type capability :: atom() | {atom(), term()}
+
+  @doc """
+  Load the artefact at `path`, with the options given on the model's
+  `runtime`.
+  """
+  @callback load(path :: Path.t(), opts :: keyword()) :: {:ok, handle()} | {:error, term()}
+
+  @doc "Describe the loaded model. Fields the runtime cannot report are `nil`."
+  @callback describe(handle()) :: Description.t()
+
+  @doc "Run the model on named inputs, returning named outputs, in the model's own types."
+  @callback run(handle(), %{String.t() => Nx.Tensor.t()}) ::
+              {:ok, %{String.t() => Nx.Tensor.t()}} | {:error, term()}
+
+  @doc "Whether the runtime supports `capability`."
+  @callback can?(capability()) :: boolean()
+
+  @doc """
+  Release what `load/2` acquired. Called when the model's process stops,
+  including when its supervisor shuts it down. A runtime whose resources are
+  only released by garbage collection leaves it undefined.
+  """
+  @callback unload(handle()) :: :ok
+
+  @optional_callbacks unload: 1
+end

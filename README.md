@@ -29,7 +29,7 @@ defmodule MyRobot do
       source "https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_nano.onnx"
       sha256 "c789161ed43c8269fcd4e67c67eeeb4e80c622da2eb296a20bc6007bd18a0b7d"
       codec BB.Estimator.Yolo.YoloX
-      labels MyRobot.Coco.labels()
+      labels BB.Estimator.ObjectDetection.Labels.coco80()
     end
   end
 
@@ -93,41 +93,40 @@ end
 
 ## Artefacts
 
-`source` is an `http`/`https` URL or a path relative to the project. A URL
-must declare a `sha256`. An archive (`.zip`, `.tar`, `.tar.gz`, `.tgz`)
-names the file inside it with `archive_member`, and `sha256` is the hash of
-that file:
+`source` is an `http`/`https` URL, which must declare a `sha256`, or a path
+relative to the project. A model inside an archive names the file with
+`archive_member`. Every build places the artefacts under `priv`, so they are
+part of every release, and downloads are cached outside the project. A
+failed download is a warning; a hash that doesn't match fails the build.
 
-```elixir
-model :detector do
-  runtime BB.Inference.TFLite
-  source "https://storage.googleapis.com/download.tensorflow.org/models/tflite/coco_ssd_mobilenet_v1_1.0_quant_2018_06_29.zip"
-  archive_member "detect.tflite"
-  sha256 "e4b118e5e4531945de2e659742c7c590f7536f8d0ed26d135abcfe83b4779d13"
-  codec {BB.Estimator.ObjectDetection.FinalDetections, mean: 127.5, std: 127.5}
-end
-```
-
-Downloads are cached in `BB_INFERENCE_CACHE_DIR`, or the user cache
-directory (`~/.cache/bb_inference` on Linux). A download that fails is a
-warning, and is tried again on every build; an artefact whose hash doesn't
-match is an error, and the bad download is deleted from the cache.
+See [Declare a model artefact](documentation/how-to/declare-a-model-artefact.md)
+and [Build offline or in CI](documentation/how-to/build-offline-or-in-ci.md).
 
 ## When a model fails to load
 
-The model's controller reports the error through `BB.Safety.report_error/3`,
-logs one line saying why, and stops. Its supervisor restarts it straight
-away, and once the restart budget is spent the robot latches in `:error`.
-`BB.Safety.force_disarm/1` acknowledges the fault and tries again. There is
-no back-off between attempts.
-
-## Simulation
-
-A model's controller is omitted in simulation unless the model is declared
-with `simulation :start`. A component that needs an omitted model gets a
-`BB.Error.State.Inference.ModelNotRunning` saying so.
+The model's controller reports the error through `BB.Safety.report_error/3`
+and stops. It is restarted, with no back-off, until the restart budget is
+spent and the robot latches in `:error`; `BB.Safety.force_disarm/1`
+acknowledges the fault and tries again. In simulation a model is omitted
+unless declared `simulation :start`. See
+[How a model runs](documentation/topics/how-a-model-runs.md).
 
 ## Documentation
 
+How-to guides:
+
+- [Declare a model artefact](documentation/how-to/declare-a-model-artefact.md)
+- [Build offline or in CI](documentation/how-to/build-offline-or-in-ci.md)
+- [Write a runtime](documentation/how-to/write-a-runtime.md)
+
+Explanation:
+
+- [How a model runs](documentation/topics/how-a-model-runs.md)
+- [Runtimes, codecs and tasks](documentation/topics/runtimes-codecs-and-tasks.md)
+
+Reference:
+
+- [Error types](documentation/reference/error-types.md)
+- [Telemetry events](documentation/reference/telemetry-events.md)
 - [DSL reference](documentation/dsls/DSL-BB.Inference.md)
 - [Hexdocs](https://hexdocs.pm/bb_inference)

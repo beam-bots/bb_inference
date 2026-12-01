@@ -60,11 +60,12 @@ All three events have the same measurements and metadata.
 
 ## Errors Are Stops
 
-A stage that returns `{:error, reason}` ends with a `:stop` event, not an
-`:exception`. Only a raise produces `:exception`, and of the three only
-`encode` and `decode` can raise in the caller: a runtime that raises in
-`run/2` is rescued in the model's process and returned as an error, and a
-model process that stops or doesn't answer is returned as a
+A stage that returns `{:error, reason}` ends with a `:stop` event.
+
+An exception from the codec's `encode/2` or `decode/3` ends with an
+`:exception` event. A `run` stage never does: an exception in the runtime is
+caught in the model's process and returned as an error, and if that process
+stops or doesn't answer, the caller receives a
 `BB.Error.State.Inference.ModelUnavailable`.
 
 When `encode/2` returns an error, there is no `run` or `decode` event for

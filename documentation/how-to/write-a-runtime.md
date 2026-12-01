@@ -24,13 +24,18 @@ Two runtimes ship, and are the worked examples to read alongside this guide:
 ## Set up the package
 
 A runtime lives in its own package, so that a robot only pulls in the
-libraries for the runtimes it uses. Follow the ecosystem's satellite
-skeleton, and depend on `bb_inference` through `bb_dep/2`:
+libraries for the runtimes it uses. Create a package that depends on `bb`
+and `bb_inference`:
 
 ```elixir
-{:bb, bb_dep("~> 0.34")},
-{:bb_inference, bb_dep("~> 0.1", :bb_inference)},
+{:bb, "~> 0.34"},
+{:bb_inference, "~> 0.1"},
 ```
+
+For a package maintained in the Beam Bots organisation, follow the
+[new-package guide](https://github.com/beam-bots/bb_workspace/blob/main/documentation/new-package.md)
+instead, which uses `bb_dep/2` so the workspace can build against local
+checkouts.
 
 Name the module `BB.Inference.<Library>`.
 
@@ -42,12 +47,11 @@ once, then `run/2` for each inference, and `unload/1` when it stops. Calls
 to `run/2` are serialised by that process.
 
 So a binding whose handles belong to the process that created them works
-without extra effort — the TFLite interpreter is one. What the contract does
-**not** do is coordinate between models. Two models on the same robot are
-two processes, each with its own handle. If the library keeps VM-wide state
-— one device context shared by every model, a global that only one caller may
-touch at a time — coordinating access is the runtime package's job, and the
-model's process gives you no help with it.
+without extra effort; the TFLite interpreter is one.
+
+Each model has its own process and handle. If your library shares state
+across models, such as a device context, your runtime package must
+coordinate access to that state.
 
 ## Implement `load/2`
 
@@ -74,9 +78,8 @@ defmodule BB.Inference.MyAccel do
 ```
 
 Return errors; don't raise. An `{:error, reason}` becomes a
-`BB.Error.Invalid.Inference.LoadFailed` carrying `reason`, which is reported
-and logged on one line. A raise crashes the model's process with a crash
-report, which isn't how any other load failure looks.
+`BB.Error.Invalid.Inference.LoadFailed` carrying `reason`, and is reported
+and logged on one line.
 
 If `load/2` fails after acquiring something, release it before returning the
 error. The controller only calls `unload/1` for a handle it was given.
@@ -124,10 +127,8 @@ A partial description is fine. A guessed one isn't: a codec that sees a
 `nil` refuses to fit, and the model fails to load with a message saying so,
 but a codec that sees a wrong value fits and produces nonsense.
 
-Work the description out in `load/2` and return it from the handle, as both
-shipped runtimes do. That keeps `describe/1` from failing: if it raised, the
-model's process would crash with your handle in its state, and the crash
-report would carry it.
+Work the description out in `load/2` and keep it in the handle, as both
+shipped runtimes do, so that `describe/1` can't fail.
 
 ## Implement `run/2`
 
@@ -267,13 +268,12 @@ end
 
 Two outputs of the same shape and type, as here, check that you report
 outputs in the model's order rather than whatever order the library hands
-back. Both shipped runtimes generate a model with that shape in the test
-itself — `BB.Inference.OpenCV.TinyOnnx` writes the ONNX protobuf and
-`BB.Inference.TFLite.TinyTFLite` the TFLite flatbuffer, both by hand — so the
-tests need no download and no Python toolchain. A test that also covers
-loading a corrupt or empty file catches libraries that hand back an empty
-model instead of an error; OpenCV does, which is why `BB.Inference.OpenCV`
-checks for it.
+back. Both shipped runtimes build their test models in the test itself, so
+the tests need no downloads; see `BB.Inference.OpenCV.TinyOnnx` and
+`BB.Inference.TFLite.TinyTFLite`.
+
+Also test loading a corrupt or empty file. Some libraries, OpenCV among
+them, return an empty model instead of an error.
 
 If you have quantised support, add a quantised tiny model and check that
 `describe/1` reports its scale and zero point and that `run/2` returns raw

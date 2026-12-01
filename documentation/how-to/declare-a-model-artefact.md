@@ -6,8 +6,9 @@ SPDX-License-Identifier: Apache-2.0
 
 # Declare a model artefact
 
-Point a `model` at the file its runtime loads — on the web, in your project,
-or inside an archive — and have every build put it in your application.
+Set a model's `source` to a URL or a local file. If the model is inside an
+archive, also set `archive_member`. The compiler copies the model file into
+your application when you build.
 This guide assumes `bb_inference` is installed, with `:bb_inference` in your
 project's `compilers`; `mix igniter.install bb_inference` does both.
 

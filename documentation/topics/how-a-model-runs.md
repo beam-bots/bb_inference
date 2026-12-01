@@ -6,11 +6,10 @@ SPDX-License-Identifier: Apache-2.0
 
 # How a model runs
 
-A `model` in the `inference` section reads like a new kind of thing on the
-robot, but at runtime it isn't one. Each model is lowered into an ordinary
-robot-level `controller`, and almost everything about how a model behaves —
-when it starts, what happens when it fails, whether it runs in simulation —
-follows from that.
+Each model declared in the `inference` section runs as a robot-level
+controller. It uses the same supervision, restart limits and simulation
+settings as any other controller, so that is what decides when it starts,
+what happens when it fails and whether it runs in simulation.
 
 ## A model is a controller
 
@@ -63,13 +62,14 @@ The controller handles all three the same way:
 3. It releases anything the runtime had already loaded, and stops with
    `{:shutdown, error}`.
 
-The supervisor restarts it and the load is tried again. A load failure is
-almost always deterministic — the same file, the same runtime, the same
-result — so in practice each restart fails the same way. The controller
-supervisor's restart budget runs out, it stops and is restarted by the
-topology supervisor, and once the topology supervisor's own budget
-(`topology_max_restarts` within `topology_max_seconds`) is spent, it stops
-too. `BB.Safety` sees the topology go and latches the robot in `:error`. The
+The supervisor restarts it and the load is tried again. A load failure
+almost always happens the same way every time, so each restart fails too.
+
+Repeated load failures exhaust the controller supervisor's restart limit.
+The topology supervisor then restarts the controller supervisor. If the
+failures also exhaust the topology supervisor's limit
+(`topology_max_restarts` within `topology_max_seconds`), the topology stops
+and `BB.Safety` puts the robot in `:error`. The
 registry, PubSub and runtime keep running, so whatever is watching the robot
 can still see what happened.
 

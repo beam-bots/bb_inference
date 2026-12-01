@@ -12,25 +12,6 @@ run and a machine with no network can still build. This guide assumes your
 models are declared as in
 [Declare a model artefact](declare-a-model-artefact.md).
 
-## Where downloads are cached
-
-Every URL is downloaded once into a cache outside the project, and every
-project and build on the machine that declares the same URL reuses it. The
-cache is the directory named by `BB_INFERENCE_CACHE_DIR`, or else the user
-cache directory:
-
-| Platform | Default |
-|---|---|
-| Linux | `~/.cache/bb_inference` (or `$XDG_CACHE_HOME/bb_inference`) |
-| macOS | `~/Library/Caches/bb_inference` |
-
-Downloads are kept under `downloads/`, one file per URL, named by the
-SHA-256 of the URL. An archive is cached whole and its member extracted
-again each time it is placed. Nothing in the cache expires; delete the
-directory to empty it.
-
-A build only goes to the network for a URL that isn't in the cache.
-
 ## Build without a network
 
 Warm a cache on a machine with a network by building the project there:
@@ -76,6 +57,25 @@ URLs not already in the restored cache are fetched. The new cache is saved
 under the new key.
 
 Add `.model-cache` to `.gitignore`.
+
+## How the cache works
+
+Every URL is downloaded once into a cache outside the project, and every
+project and build on the machine that declares the same URL reuses it. The
+cache is the directory named by `BB_INFERENCE_CACHE_DIR`, or else the user
+cache directory:
+
+| Platform | Default |
+|---|---|
+| Linux | `~/.cache/bb_inference` (or `$XDG_CACHE_HOME/bb_inference`) |
+| macOS | `~/Library/Caches/bb_inference` |
+
+Downloads are kept under `downloads/`, one file per URL, named by the
+SHA-256 of the URL. An archive is cached whole and its member extracted
+again each time it is placed. Nothing in the cache expires; delete the
+directory to empty it.
+
+A build only goes to the network for a URL that isn't in the cache.
 
 ## When a download fails
 

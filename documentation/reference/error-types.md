@@ -11,8 +11,8 @@ implements the `BB.Error.Severity` protocol. Severity levels and the other
 error classes are described in `bb`'s
 [error types reference](https://hexdocs.pm/bb/error-types.html).
 
-Load failures — `ArtefactMissing`, `LoadFailed` and `CodecMismatch` — are
-raised in the model's process. It reports them through
+The model's process handles load failures (`ArtefactMissing`, `LoadFailed`
+and `CodecMismatch`). It reports them through
 `BB.Safety.report_error/3`, which publishes a `BB.Safety.HardwareError` on
 `[:safety, :error]` with the error as its `error` field, logs the message, and
 stops. See [How a model runs](../topics/how-a-model-runs.md).
@@ -37,7 +37,7 @@ download that failed — a warning at build time — or a project without
 
 **Module:** `BB.Error.Invalid.Inference.ArtefactMissing`
 
-**Raised:** when the model loads.
+**Occurs:** when the model loads.
 
 **Fields:**
 
@@ -61,7 +61,7 @@ A model's codec doesn't fit the artefact the runtime loaded: the codec's
 
 **Module:** `BB.Error.Invalid.Inference.CodecMismatch`
 
-**Raised:** when the model loads, after the runtime has loaded the artefact.
+**Occurs:** when the model loads, after the runtime has loaded the artefact.
 The runtime's `unload/1`, if defined, is called before the process stops.
 
 **Fields:**
@@ -88,7 +88,7 @@ A model's runtime could not load its artefact: `load/2` returned an error.
 
 **Module:** `BB.Error.Invalid.Inference.LoadFailed`
 
-**Raised:** when the model loads.
+**Occurs:** when the model loads.
 
 **Fields:**
 

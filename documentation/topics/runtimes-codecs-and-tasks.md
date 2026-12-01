@@ -28,10 +28,8 @@ This page explains where the line between them falls, and why.
 
 ## The codec belongs to the model
 
-It would be natural to put input conventions on the component that uses a
-model — the estimator knows it is feeding a YOLOX network, so it could
-prepare the image accordingly. It doesn't work, because input conventions
-are a property of the artefact, not of the model family.
+Different exports of the same model can expect different input formats, so
+the codec and its options belong beside the model file in the declaration.
 
 Megvii's own YOLOX ONNX export takes BGR pixels from 0 to 255, letterboxed.
 A TensorFlow Lite conversion of the same network takes RGB, normalised with
@@ -116,9 +114,9 @@ component starts.
 ## Runtimes pass raw values
 
 A quantised model's tensors hold small integers that stand for real values:
-`real = (raw - zero_point) * scale`. Someone has to convert between the two,
-and the obvious place — the runtime, so that everything above it sees real
-values — is the expensive one.
+`real = (raw - zero_point) * scale`. The codec converts between these
+integers and real values, because it can combine input quantisation with
+image preparation and dequantise only the output values it needs.
 
 Converting a whole camera-sized tensor in Nx's binary backend costs tens to
 hundreds of milliseconds a frame. The input conversion can be done cheaply

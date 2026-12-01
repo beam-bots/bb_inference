@@ -45,8 +45,9 @@ end
 
 This package has no camera or vision dependencies. It provides:
 
-- **The `inference` DSL section.** A `model` is one artefact, the runtime
-  that executes it, and the codec that speaks its conventions.
+- **The `inference` DSL section.** A `model` declares a model file, a
+  runtime to execute it, and a codec to prepare its inputs and interpret its
+  outputs.
 - **`BB.Inference.Runtime`**, the behaviour a runtime package implements:
   `load`, `describe`, `run`, `can?`, and optionally `unload`.
   [`bb_inference_opencv`](https://github.com/beam-bots/bb_inference_opencv)
@@ -105,10 +106,11 @@ and [Build offline or in CI](documentation/how-to/build-offline-or-in-ci.md).
 ## When a model fails to load
 
 The model's controller reports the error through `BB.Safety.report_error/3`
-and stops. It is restarted, with no back-off, until the restart budget is
-spent and the robot latches in `:error`; `BB.Safety.force_disarm/1`
-acknowledges the fault and tries again. In simulation a model is omitted
-unless declared `simulation :start`. See
+and stops. Its supervisor restarts it straight away. After repeated
+failures the robot enters `:error` and stops retrying. Once you have fixed
+the cause, call `BB.Safety.force_disarm/1` to acknowledge the fault and try
+again. In simulation a model is left out unless it is declared
+`simulation :start`. See
 [How a model runs](documentation/topics/how-a-model-runs.md).
 
 ## Documentation

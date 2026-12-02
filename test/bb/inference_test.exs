@@ -90,6 +90,27 @@ defmodule BB.InferenceTest do
                BB.Process.call(Robot, :user, {:double, [1.0, 2.0, 3.0]})
     end
 
+    test "names the robot and model on every stage's stop event" do
+      test_pid = self()
+      handler = "#{inspect(__MODULE__)}-stop-metadata"
+
+      :telemetry.attach_many(
+        handler,
+        for(stage <- [:encode, :run, :decode], do: [:bb, :inference, stage, :stop]),
+        fn event, _measurements, metadata, _config -> send(test_pid, {event, metadata}) end,
+        nil
+      )
+
+      on_exit(fn -> :telemetry.detach(handler) end)
+      start_supervised!(Robot)
+
+      assert {:ok, _} = BB.Process.call(Robot, :user, {:double, [1.0, 2.0, 3.0]})
+
+      for stage <- [:encode, :run, :decode] do
+        assert_receive {[:bb, :inference, ^stage, :stop], %{robot: Robot, model: :doubler}}
+      end
+    end
+
     test "reports a runtime that raises as an error rather than crashing" do
       start_supervised!(Robot)
       pid = BB.Process.whereis(Robot, :doubler)

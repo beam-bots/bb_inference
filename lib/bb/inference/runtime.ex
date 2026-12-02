@@ -44,6 +44,10 @@ defmodule BB.Inference.Runtime do
   @doc """
   Load the artefact at `path`, with the options given on the model's
   `runtime`.
+
+  `unload/1` is only ever called with a handle this returned, so a load that
+  fails part-way must release whatever it had already acquired before
+  returning `{:error, reason}`.
   """
   @callback load(path :: Path.t(), opts :: keyword()) :: {:ok, handle()} | {:error, term()}
 

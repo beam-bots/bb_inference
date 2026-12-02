@@ -15,7 +15,7 @@ defmodule BB.Inference do
             source "https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_nano.onnx"
             sha256 "c789161ed43c8269fcd4e67c67eeeb4e80c622da2eb296a20bc6007bd18a0b7d"
             codec BB.Estimator.Yolo.YoloX
-            labels MyRobot.Coco.labels()
+            labels BB.Estimator.ObjectDetection.Labels.coco80()
           end
         end
       end
@@ -201,8 +201,10 @@ defmodule BB.Inference do
   @spec run(module(), atom(), %{String.t() => Nx.Tensor.t()}, timeout()) ::
           {:ok, %{String.t() => Nx.Tensor.t()}} | {:error, term()}
   def run(robot, model, inputs, timeout \\ 5_000) do
-    BB.Telemetry.span([:bb, :inference, :run], %{robot: robot, model: model}, fn ->
-      {call(robot, model, {:run, inputs}, timeout), %{}}
+    metadata = %{robot: robot, model: model}
+
+    BB.Telemetry.span([:bb, :inference, :run], metadata, fn ->
+      {call(robot, model, {:run, inputs}, timeout), metadata}
     end)
   end
 
@@ -224,11 +226,11 @@ defmodule BB.Inference do
 
     with {:ok, inputs, context} <-
            BB.Telemetry.span([:bb, :inference, :encode], metadata, fn ->
-             {codec.encode(input, codec_state), %{}}
+             {codec.encode(input, codec_state), metadata}
            end),
          {:ok, outputs} <- run(robot, name, inputs, timeout) do
       BB.Telemetry.span([:bb, :inference, :decode], metadata, fn ->
-        {codec.decode(outputs, context, codec_state), %{}}
+        {codec.decode(outputs, context, codec_state), metadata}
       end)
     end
   end

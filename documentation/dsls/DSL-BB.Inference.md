@@ -14,7 +14,7 @@ Declares machine-learning models on a robot and runs them.
           source "https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_nano.onnx"
           sha256 "c789161ed43c8269fcd4e67c67eeeb4e80c622da2eb296a20bc6007bd18a0b7d"
           codec BB.Estimator.Yolo.YoloX
-          labels MyRobot.Coco.labels()
+          labels BB.Estimator.ObjectDetection.Labels.coco80()
         end
       end
     end

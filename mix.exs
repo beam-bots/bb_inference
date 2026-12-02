@@ -9,7 +9,7 @@ defmodule BB.Inference.MixProject do
   Declare machine-learning models on a Beam Bots robot, fetch them at build time and run them through a pluggable runtime.
   """
 
-  @version "0.1.0"
+  @version "0.2.0"
 
   def project do
     [

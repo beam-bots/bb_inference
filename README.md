@@ -92,7 +92,7 @@ end
 
 def deps do
   [
-    {:bb_inference, "~> 0.2.0"}
+    {:bb_inference, "~> 0.2.1"}
   ]
 end
 ```

@@ -114,22 +114,40 @@ component starts.
 ## Runtimes pass raw values
 
 A quantised model's tensors hold small integers that stand for real values:
-`real = (raw - zero_point) * scale`. The codec converts between these
-integers and real values, because it can combine input quantisation with
-image preparation and dequantise only the output values it needs.
+`real = (raw - zero_point) * scale`. Converting between the two happens where
+it is cheap, never as a separate pass over a whole tensor.
 
-Converting a whole camera-sized tensor in Nx's binary backend costs tens to
-hundreds of milliseconds a frame. The input conversion can be done cheaply
-while the image is still an OpenCV matrix, as part of the resize and
-normalisation the codec does anyway. On the output side, a detector's output
-tensor holds thousands of candidates of which a codec reads a handful;
-converting only those is nearly free.
+On the input side, an image's quantisation folds into the normalisation it
+needs anyway: `(pixel - mean) / std / scale + zero_point` is one affine step
+per channel, applied as the image is converted to the tensor's type. On the
+output side, a detector's output tensor holds thousands of candidates of
+which a codec reads a handful; dequantising only those is nearly free, where
+converting the whole tensor on Nx's binary backend costs tens to hundreds of
+milliseconds a frame.
 
-So runtimes never quantise or dequantise. `run/2` takes and returns each
-tensor in the model's own type, `describe/1` reports each tensor's scale and
-zero point as a `BB.Inference.Quantisation`, and the codec converts where it
-is cheap — quantising its input in OpenCV, and reading output values with
+So `run/2` never quantises or dequantises. It takes and returns each tensor
+in the model's own type, `describe/1` reports each tensor's scale and zero
+point as a `BB.Inference.Quantisation`, image inputs are quantised as they
+are prepared, and codecs read output values with
 `BB.Inference.Quantisation.value/5`.
+
+## Runtimes prepare images
+
+What a codec knows about an image input is the artefact's convention:
+colour order, resize, mean and standard deviation. How to carry it out is a
+question of tools, and the right tools depend on where the model runs. A
+runtime on a CPU might use OpenCV; one on an accelerator might resize on the
+device; one built on Nx can use Nx on whatever backend the application
+configures.
+
+So a codec describes the preparation, as a `BB.Inference.Image.Spec` built
+in `fit/2`, and the model's runtime carries it out through its
+`prepare_image/2`. The model's process records the runtime on the
+`BB.Inference.Description` it fits the codec with, which is how the spec
+knows whom to ask. `BB.Inference.OpenCV` prepares images in OpenCV;
+`BB.Inference.TFLite` uses `BB.Inference.Image.Nx`. Every runtime takes its
+resize and padding from `BB.Inference.Image.layout_frame/3`, so a model's
+boxes land in the same place whichever runtime ran it.
 
 ## `describe/1` is partial
 

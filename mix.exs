@@ -91,6 +91,7 @@ defmodule BB.Inference.MixProject do
     [
       {:bb, bb_dep("~> 0.34")},
       {:nx, "~> 1.0"},
+      {:nx_image, "~> 0.2"},
 
       # dev/test
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},

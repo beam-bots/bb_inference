@@ -43,13 +43,14 @@ defmodule MyRobot do
 end
 ```
 
-This package has no camera or vision dependencies. It provides:
+This package has no camera or OpenCV dependencies. It provides:
 
 - **The `inference` DSL section.** A `model` declares a model file, a
   runtime to execute it, and a codec to prepare its inputs and interpret its
   outputs.
 - **`BB.Inference.Runtime`**, the behaviour a runtime package implements:
-  `load`, `describe`, `run`, `can?`, and optionally `unload`.
+  `load`, `describe`, `run`, `can?`, and optionally `unload` and
+  `prepare_image`.
   [`bb_inference_opencv`](https://github.com/beam-bots/bb_inference_opencv)
   runs ONNX through OpenCV;
   [`bb_inference_tflite`](https://github.com/beam-bots/bb_inference_tflite)
@@ -58,6 +59,10 @@ This package has no camera or vision dependencies. It provides:
   into a model's tensors and its output back. The codec states its task;
   [`bb_estimator_object_detection`](https://github.com/beam-bots/bb_estimator_object_detection)
   defines `:object_detection`.
+- **`BB.Inference.Image`**, which image codecs use to turn a camera frame
+  into a model input. The codec describes the preparation; the model's
+  runtime carries it out with its own tools, or with
+  `BB.Inference.Image.Nx`.
 - **A controller per model.** Each `model` becomes a robot-level controller
   that loads the artefact after the robot has started and serves it to
   components.

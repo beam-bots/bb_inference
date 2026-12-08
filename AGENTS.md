@@ -13,14 +13,15 @@ Guidance for coding agents working on `bb_inference`.
 A Spark extension that lets a robot declare machine-learning models, a
 runtime contract that execution backends implement in their own packages,
 a codec contract that task packages build on, and a Mix compiler that
-fetches artefacts at build time. It has no camera or vision dependencies, so
-that a non-vision model doesn't drag in OpenCV.
+fetches artefacts at build time. It has no camera or OpenCV dependencies,
+so that a non-vision model doesn't drag them in; the image-preparation
+contract and its Nx implementation are pure Nx (`nx_image`).
 
 | Package | Role |
 |---|---|
-| `bb_inference` | This: DSL, contracts, model controller, build-time fetch |
-| `bb_inference_opencv`, `bb_inference_tflite` | One `BB.Inference.Runtime` each |
-| `bb_estimator_object_detection` | The `:object_detection` task: estimator, image preparation, brandless codec |
+| `bb_inference` | This: DSL, contracts, image-preparation contract, model controller, build-time fetch |
+| `bb_inference_opencv`, `bb_inference_tflite` | One `BB.Inference.Runtime` each, each preparing images its own way |
+| `bb_estimator_object_detection` | The `:object_detection` task: estimator, brandless codec |
 | `bb_estimator_yolo` | YOLO codecs |
 
 ## Architecture
@@ -36,6 +37,9 @@ lib/bb/inference/
 ├── runtime.ex, model_codec.ex               # The two behaviours
 ├── description.ex, description/tensor.ex    # What a runtime reports
 ├── quantisation.ex                          # Scale/zero point, and lazy dequantising reads
+├── image.ex                                 # Image input spec, transform, frame layout; prepare/2 asks the runtime
+├── image/nx.ex                              # Image preparation in Nx, for runtimes without their own
+├── test/scripted_runtime.ex                 # A shipped fake runtime for other packages' tests
 ├── loaded_model.ex                          # What a component gets from the model's process
 ├── model_ref.ex                             # The option type behind model_ref/1
 ├── artefact.ex                              # Where artefacts live
@@ -81,11 +85,22 @@ lib/mix/tasks/
   them forward with defaults applied. The controller doesn't validate again.
 - **Model references are checked in a transformer, not a verifier.** Spark
   reports verifier errors as warnings and compiles the module anyway.
-- **Runtimes never quantise or dequantise.** Doing either across a whole
-  tensor in Nx's binary backend costs tens to hundreds of milliseconds a
-  frame. The runtime reports scale and zero point; codecs quantise inputs in
-  OpenCV and dequantise only the output values they read
-  (`BB.Inference.Quantisation.value/5`).
+- **`run/2` never quantises or dequantises.** Doing either as a separate
+  pass over a whole tensor is waste. The runtime reports scale and zero
+  point; image inputs are quantised inside `prepare_image/2`, folded into the
+  normalisation's affine step, and codecs dequantise only the output values
+  they read (`BB.Inference.Quantisation.value/5`).
+- **Runtimes prepare images; codecs describe how.** Conventions belong to
+  the artefact, so the codec builds the `BB.Inference.Image.Spec`; tools
+  belong to where the model runs, so the runtime carries it out
+  (`prepare_image/2`). James decided this so runtimes on accelerators can
+  use their own image tools. The controller sets `runtime` on the
+  `Description` before fitting, which is how a spec knows its runtime; a
+  runtime never sets it itself. `layout_frame/3` is shared so every runtime
+  resizes and pads alike.
+- **`BB.Inference.Image.Nx` assumes a compiled Nx backend.** On the binary
+  backend it takes seconds a frame. James's call: nobody runs inference on
+  the binary backend. It is a `defn` so EXLA and friends compile it.
 - **`describe/1` is partial by design.** Every field a runtime can't report
   is `nil`, and a dynamic dimension is `nil` inside the shape. Outputs are
   ordered, because two outputs can share a shape and type.

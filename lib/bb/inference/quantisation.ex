@@ -10,11 +10,11 @@ defmodule BB.Inference.Quantisation do
   Per-tensor quantisation has one `scale` and one `zero_point`, and `axis` is
   `nil`. Per-axis quantisation has a list of each, one per index along `axis`.
 
-  Runtimes report quantisation and pass raw values through; they never
-  convert. Converting a whole input or output tensor in Nx's binary backend is
-  slow - hundreds of milliseconds for a camera frame - so a codec quantises
-  its input while it is still an OpenCV matrix, and dequantises only the
-  output values it actually reads, with `value/5`.
+  Runtimes report quantisation and `run/2` passes raw values through. An
+  image input is quantised as it is prepared, folded into the same affine
+  step as normalisation (`BB.Inference.Image`); a codec dequantises only the
+  output values it actually reads, with `value/5`, because most of a
+  detector's output is never looked at.
   """
 
   defstruct [:scale, :zero_point, :axis]

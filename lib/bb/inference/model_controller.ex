@@ -66,7 +66,7 @@ defmodule BB.Inference.ModelController do
          {:ok, handle} <- load(runtime, path, runtime_opts, state.model) do
       state = %{state | handle: handle}
 
-      case fit(runtime.describe(handle), state.model) do
+      case fit(%{runtime.describe(handle) | runtime: runtime}, state.model) do
         {:ok, loaded} -> {:noreply, Map.put(state, :loaded, loaded)}
         {:error, error} -> fail(error, state)
       end

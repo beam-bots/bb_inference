@@ -161,9 +161,10 @@ output names to tensors, in the model's own types.
   end
 ```
 
-- **Pass raw values.** Never quantise an input or dequantise an output, even
-  when it would be convenient. Codecs do that where it is cheap; see
-  `BB.Inference.Quantisation`.
+- **Pass raw values.** `run/2` never quantises an input or dequantises an
+  output, even when it would be convenient. Image inputs arrive already
+  quantised by `prepare_image/2`, and codecs dequantise outputs where it is
+  cheap; see `BB.Inference.Quantisation`.
 - **Refuse what doesn't match.** A missing input, or an input of the wrong
   type, is an `{:error, reason}`. `BB.Inference.TFLite` returns
   `{:error, {:wrong_type, name, expected: type, got: type}}` rather than
@@ -176,6 +177,32 @@ output names to tensors, in the model's own types.
 A raise in `run/2` is rescued by the controller and returned to the caller
 as `{:error, exception}`, so the model keeps running. Return errors anyway —
 an exception's message is the only description the caller then gets.
+
+## Implement `prepare_image/2`
+
+Image codecs hand frame preparation to the model's runtime, through
+`BB.Inference.Image.prepare/2`, so that each runtime can use the image tools
+that suit it. A runtime that leaves `prepare_image/2` undefined can still run
+models, but no image codec will fit it.
+
+If your library has no image tools of its own, delegate to the Nx
+implementation:
+
+```elixir
+@impl BB.Inference.Runtime
+defdelegate prepare_image(frame, spec), to: BB.Inference.Image.Nx, as: :prepare
+```
+
+If it has its own, convert the `{:raw, :I420}` frame to the
+`BB.Inference.Image.Spec`: colour order, resize, the per-channel affine step
+`raw = pixel * alpha + beta` (which already includes any quantisation),
+rounding and saturation to `spec.type`, and `spec.layout`. Take the resized
+size, the padding and the transform from `BB.Inference.Image.layout_frame/3`
+rather than working them out yourself, so every runtime puts the image in
+the same place. `BB.Inference.OpenCV` does all of it in OpenCV.
+
+`prepare_image/2` runs in the component's process, not the model's, and
+takes no handle, so it must not depend on the loaded model.
 
 ## Implement `can?/1`
 

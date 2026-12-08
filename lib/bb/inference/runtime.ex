@@ -15,8 +15,10 @@ defmodule BB.Inference.Runtime do
 
   `run/2` takes and returns tensors in the model's own types. A quantised
   model takes and gives raw integers: the runtime reports each tensor's scale
-  and zero point through `describe/1`, and never quantises or dequantises. The
-  model's codec does that, where it is cheap - see `BB.Inference.Quantisation`.
+  and zero point through `describe/1`, and `run/2` never quantises or
+  dequantises. Outputs are dequantised by the model's codec, only where it
+  reads them - see `BB.Inference.Quantisation`. Image inputs are quantised as
+  they are prepared - see "Preparing images".
 
   ## Capabilities
 
@@ -34,6 +36,17 @@ defmodule BB.Inference.Runtime do
     deterministically
 
   An unknown capability is `false`.
+
+  ## Preparing images
+
+  `prepare_image/2` turns a camera frame into an image input, as
+  `BB.Inference.Image` describes, so that each runtime can use the image tools
+  that suit it. It runs in the calling component's process, not the model's,
+  and takes no handle. Preparing an image folds its normalisation and its
+  input quantisation into one affine step, so here, and only here, a runtime
+  quantises. A runtime without image tools of its own delegates to
+  `BB.Inference.Image.Nx`. One that leaves `prepare_image/2` undefined can't
+  run image models: their codecs fail to fit.
   """
 
   alias BB.Inference.Description
@@ -68,5 +81,14 @@ defmodule BB.Inference.Runtime do
   """
   @callback unload(handle()) :: :ok
 
-  @optional_callbacks unload: 1
+  @doc """
+  Convert a `{:raw, :I420}` frame into the image input `spec` describes, with
+  the transform from the model's pixels back to the frame's. Lay the frame
+  out with `BB.Inference.Image.layout_frame/3`, so every runtime resizes and
+  pads alike.
+  """
+  @callback prepare_image(BB.Inference.Image.frame(), BB.Inference.Image.Spec.t()) ::
+              {:ok, Nx.Tensor.t(), BB.Inference.Image.Transform.t()} | {:error, term()}
+
+  @optional_callbacks prepare_image: 2, unload: 1
 end

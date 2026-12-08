@@ -28,9 +28,14 @@ them through a runtime from another package. For framework basics see
    be in `compilers:`, after the Elixir compiler. A model whose download
    failed builds with a warning and fails to load at runtime.
 5. **Runtimes pass raw values.** A quantised model takes and gives raw
-   integers. The codec quantises and dequantises, and should dequantise only
-   what it reads.
-6. **Models are omitted in simulation** unless declared `simulation :start`.
+   integers. Image inputs are quantised as they are prepared
+   (`BB.Inference.Image`); the codec dequantises outputs, and should
+   dequantise only what it reads.
+6. **Image codecs prepare frames with `BB.Inference.Image`.** Build a spec
+   in `fit/2` with `BB.Inference.Image.spec/3`, passing the description, and
+   call `BB.Inference.Image.prepare/2` in `encode/2`. The model's runtime does
+   the work, with its own tools.
+7. **Models are omitted in simulation** unless declared `simulation :start`.
 
 ## Wiring it in
 
@@ -98,9 +103,14 @@ what was found. Read the task's contract from the package that defines it.
 
 - **Calling `BB.Inference.loaded_model/2` in `init/1`.** It waits for the
   model to load, which blocks the robot's start-up. Use `handle_continue/2`.
-- **Converting whole tensors in Nx.** Quantising a camera frame in Nx's
-  binary backend takes hundreds of milliseconds. Use OpenCV, or read values
-  lazily.
+- **Preparing images in a codec.** Converting a frame yourself ties the
+  codec to one set of image tools and skips the runtime's. Call
+  `BB.Inference.Image.prepare/2`.
+- **Converting whole output tensors in Nx.** Dequantising a camera-sized
+  output on Nx's binary backend takes hundreds of milliseconds. Read the
+  values you need with `BB.Inference.Quantisation.value/5`.
+- **Running `BB.Inference.Image.Nx` on the binary backend.** It works, at
+  seconds a frame. Configure a compiled Nx backend, such as EXLA.
 - **Putting input conventions in a component.** Swapping the artefact then
   means editing every component that uses it.
 - **Declaring `simulation :start` to silence a simulation failure** for a

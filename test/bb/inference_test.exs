@@ -55,7 +55,9 @@ defmodule BB.InferenceTest do
       assert {:ok, %LoadedModel{name: :doubler, labels: ["one", "two"]} = loaded} =
                BB.Inference.loaded_model(Robot, :doubler)
 
-      assert %Description{inputs: [%{name: "x"}], outputs: [%{name: "y"}]} = loaded.description
+      assert %Description{inputs: [%{name: "x"}], outputs: [%{name: "y"}], runtime: FakeRuntime} =
+               loaded.description
+
       assert loaded.codec_state == %{offset: 1}
     end
 

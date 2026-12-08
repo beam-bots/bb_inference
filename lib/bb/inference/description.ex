@@ -13,13 +13,17 @@ defmodule BB.Inference.Description do
 
   Every field a runtime cannot report is `nil`, never guessed. A dimension the
   model leaves dynamic is `nil` inside the shape.
+
+  `runtime` is the runtime that loaded the model. The runtime leaves it unset;
+  the model's process fills it in before fitting the codec, so a codec can
+  hand work such as image preparation (`BB.Inference.Image`) to the runtime.
   """
 
   alias BB.Inference.Description.Tensor
 
-  defstruct inputs: [], outputs: []
+  defstruct inputs: [], outputs: [], runtime: nil
 
-  @type t :: %__MODULE__{inputs: [Tensor.t()], outputs: [Tensor.t()]}
+  @type t :: %__MODULE__{inputs: [Tensor.t()], outputs: [Tensor.t()], runtime: module() | nil}
 
   @doc """
   A one-line summary for error messages:
